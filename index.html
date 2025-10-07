@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-mola</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #121212;
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            margin: 0;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            padding: 16px 20px;
+            background: linear-gradient(90deg, #1e1e1e, #2a2a2a);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border-bottom: 1px solid #333;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .back-button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+
+        .back-button:hover {
+            transform: translateX(-3px);
+            opacity: 0.8;
+        }
+
+        .back-button svg {
+            width: 28px;
+            height: 28px;
+            fill: #a0a0a0;
+            transition: fill 0.3s ease;
+        }
+
+        .back-button:hover svg {
+            fill: #fff;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #00c4b4, #00897b);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #fff;
+            letter-spacing: 0.3px;
+        }
+
+        .menu-dots {
+            font-size: 28px;
+            color: #a0a0a0;
+            cursor: pointer;
+            transition: color 0.3s ease;
+            margin-left: auto;
+        }
+
+        .menu-dots:hover {
+            color: #fff;
+        }
+
+        .message-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 20px;
+            background: #121212;
+            scrollbar-width: thin;
+            scrollbar-color: #444 #1a1a1a;
+        }
+
+        .message-container::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .message-container::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+
+        .message-container::-webkit-scrollbar-thumb {
+            background-color: #444;
+            border-radius: 5px;
+            border: 2px solid #1a1a1a;
+        }
+
+        .message {
+            background: #2a2a2a;
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-bottom: 12px;
+            max-width: 85%;
+            position: relative;
+            border: 1px solid #3a3a3a;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+            animation: fadeIn 0.4s ease-in-out;
+            font-size: 15px;
+            line-height: 1.5;
+            transition: background 0.3s ease;
+        }
+
+        .message:hover {
+            background: #333;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message-time {
+            font-size: 12px;
+            color: #888;
+            text-align: right;
+            margin-top: 6px;
+            font-weight: 400;
+        }
+
+        .date-in-message {
+            border-bottom: 1px solid #888;
+            padding-bottom: 2px;
+            display: inline-block;
+            color: #00c4b4;
+        }
+
+        .message-date {
+            border-bottom: 2px solid #888; /* Linha por baixo da data no texto */
+            padding-bottom: 2px;
+            display: inline-block;
+            color: #00c4b4;
+        }
+
+        .message-time-in-text {
+            border-bottom: 2px solid #888; /* Linha por baixo do horário no texto */
+            padding-bottom: 2px;
+            display: inline-block;
+            color: #00c4b4;
+        }
+
+        .ripple {
+            position: absolute;
+            background: rgba(0, 188, 212, 0.3);
+            border-radius: 50%;
+            transform: scale(0);
+            animation: rippleEffect 0.7s ease-out;
+            pointer-events: none;
+        }
+
+        @keyframes rippleEffect {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+
+        .footer {
+            padding: 16px;
+            background: linear-gradient(90deg, #1e1e1e, #2a2a2a);
+            text-align: center;
+            color: #888;
+            font-size: 13px;
+            border-top: 1px solid #333;
+            box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .footer a {
+            color: #00c4b4;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.3s ease;
+        }
+
+        .footer a:hover {
+            color: #26a69a;
+        }
+
+        .edit-form-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+        }
+
+        .edit-form {
+            background: linear-gradient(135deg, #2a2a2a, #1e1e1e);
+            border-radius: 12px;
+            padding: 24px;
+            width: 90%;
+            max-width: 450px;
+            border: 1px solid #444;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        .edit-form label {
+            color: #e0e0e0;
+            font-size: 15px;
+            font-weight: 500;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .edit-form input, .edit-form textarea {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 16px;
+            background: #1a1a1a;
+            border: 1px solid #444;
+            border-radius: 8px;
+            color: #e0e0e0;
+            font-size: 15px;
+            font-family: 'Inter', sans-serif;
+            transition: border-color 0.3s ease;
+        }
+
+        .edit-form input:focus, .edit-form textarea:focus {
+            outline: none;
+            border-color: #00c4b4;
+            box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.3);
+        }
+
+        .edit-form textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .edit-form button {
+            background: linear-gradient(135deg, #00c4b4, #00897b);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s ease, transform 0.2s ease;
+            margin-right: 10px;
+        }
+
+        .edit-form button:hover {
+            background: linear-gradient(135deg, #26a69a, #00c4b4);
+            transform: translateY(-1px);
+        }
+
+        .edit-form .cancel-button {
+            background: linear-gradient(135deg, #ff6e40, #e64a19);
+        }
+
+        .edit-form .cancel-button:hover {
+            background: linear-gradient(135deg, #ff8a65, #ff6e40);
+        }
+
+        .error-message {
+            color: #ff5252;
+            text-align: center;
+            padding: 12px;
+            font-size: 15px;
+            background: rgba(255, 82, 82, 0.1);
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+
+        @media (max-width: 600px) {
+            .header {
+                padding: 12px 16px;
+            }
+
+            .title {
+                font-size: 18px;
+            }
+
+            .avatar {
+                width: 36px;
+                height: 36px;
+                font-size: 16px;
+            }
+
+            .message {
+                max-width: 90%;
+                font-size: 14px;
+            }
+
+            .edit-form {
+                width: 95%;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header" role="banner">
+        <button class="back-button" onclick="goBack()" aria-label="Voltar">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>
+            </svg>
+        </button>
+        <div class="header-left">
+            <div class="avatar" aria-hidden="true">
+                <i class="fas fa-user"></i>
+            </div>
+            <h1 class="title">eMola</h1>
+        </div>
+        <div class="menu-dots" role="button" aria-label="Mais opções">⋮</div>
+    </div>
+
+    <div class="message-container" role="main" aria-live="polite">
+        <!-- Mensagens serão carregadas dinamicamente aqui -->
+    </div>
+
+    <footer class="footer">
+        Não é possível responder a este código curto. <a href="#" aria-label="Saiba mais sobre o código curto">Saiba mais</a>
+    </footer>
+
+    <div class="edit-form-container" id="editFormContainer" role="dialog" aria-labelledby="editFormTitle">
+        <div class="edit-form">
+            <h2 id="editFormTitle" class="visually-hidden">Editar Mensagem</h2>
+            <label for="editMessage">Mensagem:</label>
+            <textarea id="editMessage" placeholder="Digite o novo texto da mensagem" aria-required="true"></textarea>
+            <label for="editDateTime">Data e Horário (ex: 03/09/25 às 05:09 AM):</label>
+            <input type="text" id="editDateTime" placeholder="Digite a nova data e horário (DD/MM/YY às HH:MM AM/PM)" aria-required="true">
+            <button id="saveMessageButton" aria-label="Salvar alterações">Salvar</button>
+            <button id="cancelEditButton" class="cancel-button" aria-label="Cancelar edição">Cancelar</button>
+        </div>
+    </div>
+
+    <script>
+        window.onload = function() {
+            const firebaseConfig = {
+                apiKey: "AIzaSyBNC4NbEvSZhdwuCFfLWC3GnpWJ33Upx7Y",
+                authDomain: "geyete.firebaseapp.com",
+                databaseURL: "https://geyete-default-rtdb.firebaseio.com",
+                projectId: "geyete",
+                storageBucket: "geyete.firebasestorage.app",
+                messagingSenderId: "245681445371",
+                appId: "1:245681445371:android:b337975c2af37c6e6e935e"
+            };
+
+            // Mensagens locais como fallback
+            const localMessages = [
+                {
+                    key: 'msg1',
+                    message: 'ID da transacao: CO250912.1611.u99725. Levantaste 360.00MT no Agente com codigo ID 54014, Nome Munyeshyaka Jean Pierre as 16:11:49 de 12/09/2025. Taxa: 8.00 MT. O saldo da tua conta e 156.39MT. Obrigado!',
+                    timestamp: new Date(2025, 8, 12, 16, 11, 49).toISOString()
+                },
+                {
+                    key: 'msg2',
+                    message: 'ID da transacao: CO250911.1922.n18434. Levantaste 60.00MT no Agente com codigo ID 54014, Nome Munyeshyaka Jean Pierre as 19:22:33 de 11/09/2025. Taxa: 3.00 MT. O saldo da tua conta e 13,028.39MT. Obrigado!',
+                    timestamp: new Date(2025, 8, 11, 19, 22, 33).toISOString()
+                },
+                {
+                    key: 'msg3',
+                    message: 'ID da transacao: CI250910.1923.F27780. Recebeste 2,900.00MT do Agente com codigo ID 54014, nome Munyeshyaka Jean Pierre as 19:23:46 de 10/09/2025. O saldo da tua conta e 3,156.39MT. Obrigado!',
+                    timestamp: new Date(2025, 8, 10, 19, 23, 46).toISOString()
+                },
+                {
+                    key: 'msg4',
+                    message: 'ID da transacao: CI250831.1352.E31043. Recebeste 5,500.00MT do Agente com codigo ID 54014, nome Munyeshyaka Jean Pierre as 13:52:35 de 31/08/2025. O saldo da tua conta e 5,512.39MT. Obrigado!',
+                    timestamp: new Date(2025, 7, 31, 13, 52, 35).toISOString()
+                },
+                {
+                    key: 'msg5',
+                    message: 'ID da transacao: CI250825.1639.A65705. Recebeste 250.00MT do Agente com codigo ID 54014, nome Munyeshyaka Jean Pierre as 16:39:39 de 25/08/2025. O saldo da tua conta e 278.39MT. Obrigado!',
+                    timestamp: new Date(2025, 7, 25, 16, 39, 39).toISOString()
+                },
+                {
+                    key: 'msg6',
+                    message: 'ID da transacao: CI250817.1239.B05433. Recebeste 6,200.00MT do Agente com codigo ID 54014, nome Munyeshyaka Jean Pierre as 12:39:39 de 17/08/2025. O saldo da tua conta e 6,241.39MT. Obrigado!',
+                    timestamp: new Date(2025, 7, 17, 12, 39, 39).toISOString()
+                }
+            ];
+
+            if (typeof firebase !== 'undefined') {
+                try {
+                    firebase.initializeApp(firebaseConfig);
+                } catch (error) {
+                    console.error("Erro ao inicializar Firebase:", error);
+                    displayError("Erro ao conectar com o banco de dados. Exibindo mensagens locais.");
+                    renderMessages(localMessages); // Renderizar mensagens locais como fallback
+                    return;
+                }
+            } else {
+                console.error("Firebase SDK não foi carregado corretamente.");
+                displayError("Erro ao carregar Firebase. Exibindo mensagens locais.");
+                renderMessages(localMessages); // Renderizar mensagens locais como fallback
+                return;
+            }
+
+            const db = firebase.database();
+            const withdrawalsRef = db.ref('withdrawals');
+
+            // Função para inicializar mensagens no Firebase
+            function initializeMessages() {
+                console.log("Inicializando mensagens no Firebase...");
+                withdrawalsRef.remove()
+                    .then(() => {
+                        console.log("Nó 'withdrawals' limpo com sucesso.");
+                        localMessages.forEach(msg => {
+                            withdrawalsRef.child(msg.key).set({
+                                message: msg.message,
+                                timestamp: msg.timestamp
+                            }).catch(error => {
+                                console.error(`Erro ao inserir mensagem ${msg.key}:`, error);
+                                displayError(`Erro ao inserir mensagem ${msg.key}.`);
+                            });
+                        });
+                        console.log("Mensagens inseridas no Firebase.");
+                    })
+                    .catch(error => {
+                        console.error("Erro ao limpar o nó 'withdrawals':", error);
+                        displayError("Erro ao inicializar mensagens. Exibindo mensagens locais.");
+                        renderMessages(localMessages); // Renderizar mensagens locais como fallback
+                    });
+            }
+
+            function formatTimestamp(timestamp) {
+                const date = new Date(timestamp);
+                const day = String(date.getDate()).padStart(2, '0');
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const year = String(date.getFullYear()).slice(-2);
+                const hours = date.getHours() % 12 || 12;
+                const minutes = String(date.getMinutes()).padStart(2, '0');
+                const period = date.getHours() >= 12 ? 'PM' : 'AM';
+                return `${day}/${month}/${year} às ${hours}:${minutes} ${period}`;
+            }
+
+            function parseDateTime(dateTimeStr) {
+                try {
+                    const [datePart, timePart] = dateTimeStr.split(' às ').map(s => s.trim());
+                    const [day, month, year] = datePart.split('/').map(Number);
+                    const [time, period] = timePart.split(' ').map(s => s.trim());
+                    const [hours, minutes] = time.split(':').map(Number);
+
+                    if (!day || !month || !year || !hours || !minutes || !period) throw new Error('Formato inválido');
+                    if (day < 1 || day > 31 || month < 1 || month > 12 || hours < 1 || hours > 12 || minutes < 0 || minutes > 59) throw new Error('Valores inválidos');
+
+                    const fullYear = year < 100 ? 2000 + year : year;
+                    const date = new Date(fullYear, month - 1, day, period === 'PM' ? hours + 12 : hours, minutes, 0, 0);
+                    if (isNaN(date.getTime())) throw new Error('Data inválida');
+
+                    return date.toISOString();
+                } catch (error) {
+                    console.error("Erro ao parsear data e horário:", error);
+                    throw error;
+                }
+            }
+
+            function renderMessages(messages) {
+                const container = document.querySelector('.message-container');
+                container.innerHTML = '';
+                messages.forEach((msg, index) => {
+                    // Regex para identificar data (DD/MM/YYYY) e horário (HH:MM:SS)
+                    const dateRegex = /\b(\d{1,2}\/\d{1,2}\/(?:\d{4}|\d{2}))\b/g;
+                    const timeRegex = /\b(\d{1,2}:\d{2}:\d{2})\b/g;
+                    let processedText = msg.text;
+
+                    // Substituir data por <span class="message-date">
+                    processedText = processedText.replace(dateRegex, '<span class="message-date">$1</span>');
+
+                    // Substituir horário por <span class="message-time-in-text">
+                    processedText = processedText.replace(timeRegex, '<span class="message-time-in-text">$1</span>');
+
+                    // Manter a substituição para a combinação completa (data + horário)
+                    const dateTimeRegex = /(\d{1,2}\/\d{1,2}\/(?:\d{4}|\d{2})\s+(?:às|as)\s+\d{1,2}:\d{2}:\d{2})/gi;
+                    processedText = processedText.replace(dateTimeRegex, '<span class="date-in-message">$1</span>');
+
+                    const div = document.createElement('div');
+                    div.classList.add('message');
+                    div.innerHTML = `${processedText}<div class="message-time">${formatTimestamp(msg.timestamp)}</div>`;
+                    div.dataset.index = index;
+                    div.dataset.firebaseKey = msg.key;
+                    div.setAttribute('role', 'article');
+                    div.setAttribute('aria-label', `Mensagem de ${formatTimestamp(msg.timestamp)}`);
+                    div.onclick = (event) => handleMessageClick(event, div);
+                    container.appendChild(div);
+                });
+            }
+
+            function displayError(message) {
+                const container = document.querySelector('.message-container');
+                const errorDiv = document.createElement('div');
+                errorDiv.classList.add('error-message');
+                errorDiv.textContent = message;
+                errorDiv.setAttribute('role', 'alert');
+                container.appendChild(errorDiv);
+            }
+
+            try {
+                // Inicializar mensagens no Firebase
+                initializeMessages();
+
+                withdrawalsRef.on('value', (snapshot) => {
+                    console.log("Snapshot recebido do Firebase:", snapshot.val());
+                    const data = snapshot.val();
+                    if (data) {
+                        const messages = Object.keys(data).map((key, index) => ({
+                            key: key,
+                            text: data[key].message,
+                            timestamp: data[key].timestamp
+                        }));
+                        renderMessages(messages);
+                    } else {
+                        console.warn("Nenhum dado encontrado no Firebase. Exibindo mensagens locais.");
+                        displayError("Nenhuma mensagem disponível no Firebase. Exibindo mensagens locais.");
+                        renderMessages(localMessages); // Renderizar mensagens locais como fallback
+                    }
+                }, (error) => {
+                    console.error("Erro ao carregar mensagens:", error);
+                    displayError("Erro ao carregar mensagens do banco de dados. Exibindo mensagens locais.");
+                    renderMessages(localMessages); // Renderizar mensagens locais como fallback
+                });
+            } catch (error) {
+                console.error("Erro ao configurar o listener:", error);
+                displayError("Erro ao conectar com o banco de dados. Exibindo mensagens locais.");
+                renderMessages(localMessages); // Renderizar mensagens locais como fallback
+            }
+
+            let currentMessageElement = null;
+            const clickCounts = new Map();
+            const clickTimeouts = new Map();
+
+            function goBack() {
+                window.history.back();
+            }
+
+            function createRipple(event, element) {
+                const rect = element.getBoundingClientRect();
+                const ripple = document.createElement('span');
+                const diameter = Math.max(rect.width, rect.height);
+                const radius = diameter / 2;
+
+                ripple.style.width = ripple.style.height = `${diameter}px`;
+                ripple.style.left = `${event.clientX - rect.left - radius}px`;
+                ripple.style.top = `${event.clientY - rect.top - radius}px`;
+                ripple.classList.add('ripple');
+
+                element.appendChild(ripple);
+
+                ripple.addEventListener('animationend', () => {
+                    ripple.remove();
+                });
+            }
+
+            function handleMessageClick(event, element) {
+                createRipple(event, element);
+
+                const elementId = element.dataset.id || Math.random().toString(36).substr(2, 9);
+                element.dataset.id = elementId;
+
+                const currentCount = (clickCounts.get(elementId) || 0) + 1;
+                clickCounts.set(elementId, currentCount);
+
+                clearTimeout(clickTimeouts.get(elementId));
+                clickTimeouts.set(elementId, setTimeout(() => {
+                    clickCounts.set(elementId, 0);
+                }, 2000));
+
+                if (currentCount === 3) {
+                    showEditForm(element);
+                    clickCounts.set(elementId, 0);
+                }
+            }
+
+            function showEditForm(element) {
+                currentMessageElement = element;
+                const editFormContainer = document.getElementById('editFormContainer');
+                const editMessage = document.getElementById('editMessage');
+                const editDateTime = document.getElementById('editDateTime');
+
+                const clone = element.cloneNode(true);
+                const originalTime = element.querySelector('.message-time').textContent;
+                clone.querySelector('.message-time').remove();
+                editMessage.value = clone.innerText.trim();
+                editDateTime.value = originalTime;
+
+                editFormContainer.style.display = 'flex';
+            }
+
+            function saveMessage() {
+                if (!currentMessageElement) return;
+
+                const newText = document.getElementById('editMessage').value;
+                const newDateTime = document.getElementById('editDateTime').value;
+                const firebaseKey = currentMessageElement.dataset.firebaseKey;
+
+                if (!newText || !newDateTime) {
+                    displayError("Por favor, preencha todos os campos.");
+                    return;
+                }
+
+                let timestamp;
+                try {
+                    timestamp = parseDateTime(newDateTime);
+                } catch (error) {
+                    displayError("Formato de data e horário inválido. Use o formato: DD/MM/YY às HH:MM AM/PM");
+                    return;
+                }
+
+                if (withdrawalsRef) {
+                    try {
+                        db.ref(`withdrawals/${firebaseKey}`).update({
+                            message: newText,
+                            timestamp: timestamp
+                        }).then(() => {
+                            console.log("Mensagem atualizada com sucesso.");
+                        }).catch((error) => {
+                            console.error("Erro ao atualizar mensagem:", error);
+                            displayError("Erro ao salvar mensagem no banco de dados.");
+                        });
+                    } catch (error) {
+                        console.error("Erro ao tentar salvar:", error);
+                        displayError("Erro ao salvar mensagem.");
+                    }
+                } else {
+                    displayError("Erro ao salvar mensagem: banco de dados não disponível.");
+                }
+
+                closeEditForm();
+            }
+
+            function closeEditForm() {
+                const editFormContainer = document.getElementById('editFormContainer');
+                editFormContainer.style.display = 'none';
+                currentMessageElement = null;
+                document.getElementById('editMessage').value = '';
+                document.getElementById('editDateTime').value = '';
+            }
+
+            document.getElementById('saveMessageButton').addEventListener('click', saveMessage);
+            document.getElementById('cancelEditButton').addEventListener('click', closeEditForm);
+
+            const messageContainer = document.querySelector('.message-container');
+            messageContainer.addEventListener('scroll', () => {
+                messageContainer.style.scrollBehavior = 'smooth';
+            });
+        };
+    </script>
+</body>
+</html>
